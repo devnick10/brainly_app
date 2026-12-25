@@ -1,33 +1,18 @@
 import * as cheerio from 'cheerio';
-import { lookup } from 'node:dns/promises';
-import { BlockList } from 'node:net';
 import { Metadata } from '.';
 
-const blocked = new BlockList();
-[
-  ['0.0.0.0', 8],
-  ['10.0.0.0', 8],
-  ['100.64.0.0', 10],
-  ['127.0.0.0', 8],
-  ['169.254.0.0', 16],
-  ['172.16.0.0', 12],
-  ['192.168.0.0', 16],
-].forEach(([ip, bits]) => blocked.addSubnet(ip as string, bits as number));
-blocked.addAddress('::', 'ipv6');
-blocked.addAddress('::1', 'ipv6');
-blocked.addSubnet('fc00::', 7, 'ipv6');
-blocked.addSubnet('fe80::', 10, 'ipv6');
+function assertPublicUrl(url: URL) {
+  const host = url.hostname.replace(/\.$/, '');
 
-async function assertPublicUrl(url: URL) {
-  if (!['http:', 'https:'].includes(url.protocol)) {
-    throw new Error('Only http and https are allowed');
+  if (
+    !['http:', 'https:'].includes(url.protocol) ||
+    host === 'localhost' ||
+    host.endsWith('.localhost') ||
+    host.startsWith('[') || // IPv6 address
+    /^\d+(\.\d+){3}$/.test(host) // IPv4 address
+  ) {
+    throw new Error('URL not allowed');
   }
-  const host = url.hostname.replace(/^\[|\]$/g, '');
-  const addresses = await lookup(host, { all: true });
-  const isPrivate = addresses.some((a) =>
-    blocked.check(a.address, a.family === 6 ? 'ipv6' : 'ipv4'),
-  );
-  if (isPrivate) throw new Error('Private address blocked');
 }
 
 async function safeFetch(link: string) {
@@ -35,8 +20,9 @@ async function safeFetch(link: string) {
   const signal = AbortSignal.timeout(8000);
 
   for (let i = 0; i <= 5; i++) {
-    await assertPublicUrl(url);
-    const response = await fetch(url, {
+    assertPublicUrl(url);
+
+    const response = await fetch(url.href, {
       headers: {
         'User-Agent':
           'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/137.0 Safari/537.36',
@@ -51,8 +37,10 @@ async function safeFetch(link: string) {
       url = new URL(location, url);
       continue;
     }
+
     return { response, url };
   }
+
   throw new Error('Too many redirects');
 }
 
