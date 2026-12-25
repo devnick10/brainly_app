@@ -1,7 +1,7 @@
 import type { Metadata } from './index';
 interface YoutubeOEmbedResponse {
   title: string;
-  description: string;
+  description?: string;
   author_name: string;
   provider_name: string;
   thumbnail_url: string;
@@ -14,6 +14,7 @@ export async function getYoutubeMetadata(
       `https://www.youtube.com/oembed?url=${encodeURIComponent(
         url,
       )}&format=json`,
+      { signal: AbortSignal.timeout(8000) },
     );
 
     if (!response.ok) {
@@ -28,7 +29,9 @@ export async function getYoutubeMetadata(
       imageUrl: data.thumbnail_url,
       siteName: data.provider_name,
       author: data.author_name,
-      searchableText: `${data.title} ${data.description} ${data.author_name} ${data.provider_name}`,
+      searchableText: [data.title, data.author_name, data.provider_name]
+        .filter(Boolean)
+        .join(' '),
     };
   } catch (error) {
     console.error('Error fetching YouTube metadata:', error);

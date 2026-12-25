@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 
 const healthRouter = new Hono();
 
-healthRouter.post('/', (c) => {
+healthRouter.get('/', (c) => {
   return c.text('Health check is working');
 });
 

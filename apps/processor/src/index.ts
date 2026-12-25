@@ -21,7 +21,7 @@ app.use(
 );
 
 app.route('/api/retry', retryRouter);
-app.route('/api//health', healthRouter);
+app.route('/api/health', healthRouter);
 
 export default {
   fetch: app.fetch,
