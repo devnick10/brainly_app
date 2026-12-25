@@ -44,9 +44,8 @@ export function TweetEmbed({ link }: TweetEmbedProps) {
 
     const render = () => {
       const twttr = (window as Window & { twttr?: TwitterWidgets }).twttr;
-      if (!twttr?.ready) return;
+      if (!twttr?.ready) return false;
 
-      clearInterval(interval);
       twttr.ready((t) => {
         if (cancelled) return;
         t.widgets
@@ -58,19 +57,20 @@ export function TweetEmbed({ link }: TweetEmbedProps) {
             if (!cancelled) setFailed(true);
           });
       });
+      return true;
     };
 
-    render();
-    interval = setInterval(() => {
-      attempts += 1;
-      if (attempts >= 50) {
-        clearInterval(interval);
-        setFailed(true);
-        return;
-      }
-      render();
-    }, 100);
-
+    if (!render()) {
+      interval = setInterval(() => {
+        attempts += 1;
+        if (render()) {
+          clearInterval(interval);
+        } else if (attempts >= 50) {
+          clearInterval(interval);
+          setFailed(true);
+        }
+      }, 100);
+    }
     return () => {
       cancelled = true;
       clearInterval(interval);

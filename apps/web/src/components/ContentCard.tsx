@@ -90,7 +90,7 @@ export const ContentCard: React.FC<ContentCardProps> = (
         </div>
       </CardHeader>
 
-      <CardContent className="pb-2">
+      <CardContent className="pb-2 max-h-20:">
         {props.type === 'YOUTUBE' && (
           <div>
             <a
