@@ -53,7 +53,10 @@ describe('POST /api/v1/user/signup', () => {
     const res = await app.fetch(
       new Request('http://localhost/api/v1/user/signup', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '127.0.0.1',
+        },
         body: JSON.stringify({
           email: 'new@test.com',
           password: 'Test@123456',
@@ -79,7 +82,10 @@ describe('POST /api/v1/user/signup', () => {
     const res = await app.fetch(
       new Request('http://localhost/api/v1/user/signup', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '127.0.0.1',
+        },
         body: JSON.stringify({
           email: 'exists@test.com',
           password: 'Test@123456',
@@ -108,7 +114,10 @@ describe('POST /api/v1/user/signin', () => {
     const res = await app.fetch(
       new Request('http://localhost/api/v1/user/signin', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '127.0.0.1',
+        },
         body: JSON.stringify({ email: 'a@b.com', password: 'Test@123456' }),
       }),
       mockEnv,
@@ -135,7 +144,10 @@ describe('POST /api/v1/user/signin', () => {
     const res = await app.fetch(
       new Request('http://localhost/api/v1/user/signin', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '127.0.0.1',
+        },
         body: JSON.stringify({ email: 'a@b.com', password: 'Wrong@Password1' }),
       }),
       mockEnv,
@@ -159,7 +171,10 @@ describe('GET /api/v1/user/me', () => {
     const res = await app.fetch(
       new Request('http://localhost/api/v1/user/me', {
         method: 'GET',
-        headers: { Authorization: `Bearer ${token}` },
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'CF-Connecting-IP': '127.0.0.1',
+        },
       }),
       mockEnv,
     );
@@ -176,7 +191,10 @@ describe('GET /api/v1/user/me', () => {
     const res = await app.fetch(
       new Request('http://localhost/api/v1/user/me', {
         method: 'GET',
-        headers: { Authorization: 'Bearer invalid-token' },
+        headers: {
+          Authorization: 'Bearer invalid-token',
+          'CF-Connecting-IP': '127.0.0.1',
+        },
       }),
       mockEnv,
     );
@@ -192,6 +210,7 @@ describe('POST /api/v1/user/logout', () => {
     const res = await app.fetch(
       new Request('http://localhost/api/v1/user/logout', {
         method: 'POST',
+        headers: { 'CF-Connecting-IP': '127.0.0.1' },
       }),
       mockEnv,
     );
@@ -211,7 +230,10 @@ describe('POST /api/v1/user/logout', () => {
     const res = await app.fetch(
       new Request('http://localhost/api/v1/user/logout', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'CF-Connecting-IP': '127.0.0.1',
+        },
       }),
       mockEnv,
     );
@@ -237,6 +259,7 @@ describe('POST /api/v1/user/logout', () => {
         headers: {
           Authorization: `Bearer ${token}`,
           Cookie: 'refreshToken=valid-refresh-token-jwt',
+          'CF-Connecting-IP': '127.0.0.1',
         },
       }),
       mockEnv,
@@ -258,6 +281,7 @@ describe('POST /api/v1/user/logout', () => {
         headers: {
           Authorization: `Bearer ${token}`,
           Cookie: 'refreshToken=invalid-jwt',
+          'CF-Connecting-IP': '127.0.0.1',
         },
       }),
       mockEnv,

@@ -64,7 +64,10 @@ describe('GET /api/v1/brain', () => {
     const res = await app.fetch(
       new Request('http://localhost/api/v1/brain', {
         method: 'GET',
-        headers: { Authorization: `Bearer ${token}` },
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'CF-Connecting-IP': '127.0.0.1',
+        },
       }),
       mockEnv,
     );
@@ -81,7 +84,10 @@ describe('GET /api/v1/brain', () => {
     const res = await app.fetch(
       new Request('http://localhost/api/v1/brain', {
         method: 'GET',
-        headers: { Authorization: 'Bearer bad-token' },
+        headers: {
+          Authorization: 'Bearer bad-token',
+          'CF-Connecting-IP': '127.0.0.1',
+        },
       }),
       mockEnv,
     );
@@ -108,6 +114,7 @@ describe('POST /api/v1/brain', () => {
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
+          'CF-Connecting-IP': '127.0.0.1',
         },
         body: JSON.stringify({
           link: 'https://youtube.com/watch?v=abc',
@@ -133,6 +140,7 @@ describe('POST /api/v1/brain', () => {
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
+          'CF-Connecting-IP': '127.0.0.1',
         },
         body: JSON.stringify({
           link: 'https://example.com',
@@ -155,6 +163,7 @@ describe('POST /api/v1/brain', () => {
         headers: {
           'Content-Type': 'application/json',
           Authorization: 'Bearer bad-token',
+          'CF-Connecting-IP': '127.0.0.1',
         },
         body: JSON.stringify({
           link: 'https://example.com',
@@ -181,7 +190,10 @@ describe('GET /api/v1/brain/search', () => {
     const res = await app.fetch(
       new Request('http://localhost/api/v1/brain/search?q=a', {
         method: 'GET',
-        headers: { Authorization: `Bearer ${token}` },
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'CF-Connecting-IP': '127.0.0.1',
+        },
       }),
       mockEnv,
     );
@@ -207,7 +219,10 @@ describe('GET /api/v1/brain/search', () => {
     const res = await app.fetch(
       new Request('http://localhost/api/v1/brain/search?q=test+query', {
         method: 'GET',
-        headers: { Authorization: `Bearer ${token}` },
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'CF-Connecting-IP': '127.0.0.1',
+        },
       }),
       mockEnv,
     );
@@ -230,7 +245,10 @@ describe('GET /api/v1/brain/search', () => {
         'http://localhost/api/v1/brain/search?q=hello%00world%01test',
         {
           method: 'GET',
-          headers: { Authorization: `Bearer ${token}` },
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'CF-Connecting-IP': '127.0.0.1',
+          },
         },
       ),
       mockEnv,
@@ -250,6 +268,7 @@ describe('GET /api/v1/brain/search', () => {
     const res = await app.fetch(
       new Request('http://localhost/api/v1/brain/search?q=test', {
         method: 'GET',
+        headers: { 'CF-Connecting-IP': '127.0.0.1' },
       }),
       mockEnv,
     );
