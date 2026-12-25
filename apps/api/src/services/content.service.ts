@@ -86,7 +86,16 @@ export async function createContent(
     },
   });
 
-  await publisher(queue, { contentId: newContent.id });
+  try {
+    await publisher(queue, { contentId: newContent.id });
+  } catch (error) {
+    // Without a queue message the item would stay PROCESSING forever
+    await prisma.content.updateMany({
+      where: { id: newContent.id, status: 'PROCESSING' },
+      data: { status: 'FAILED' },
+    });
+    throw error;
+  }
 }
 
 export async function deleteContent(
@@ -116,6 +125,11 @@ export async function createShareLink(
   prisma: ExtendedPrismaClient,
   userId: string,
 ): Promise<string> {
+  const existing = await prisma.link.findFirst({ where: { userId } });
+  if (existing) {
+    return existing.hash;
+  }
+
   const hash = crypto.randomUUID().replace(/-/g, '');
 
   await prisma.link.create({
@@ -143,7 +157,7 @@ export async function getSharedContent(
   }
 
   return prisma.content.findMany({
-    where: { userId: link.userId },
+    where: { userId: link.userId, status: 'COMPLETED' },
     omit: { searchableText: true },
   });
 }
