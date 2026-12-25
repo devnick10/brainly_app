@@ -10,17 +10,27 @@ export interface Metadata {
   author?: string;
 }
 
-export async function getMetadata(url: string): Promise<Metadata> {
-  const hostname = new URL(url).hostname.toLowerCase();
-
-  if (
+function isYoutubeHostname(hostname: string): boolean {
+  return (
     hostname === 'youtube.com' ||
-    hostname === 'www.youtube.com' ||
-    hostname === 'youtu.be'
-  ) {
+    hostname.endsWith('.youtube.com') ||
+    hostname === 'youtu.be' ||
+    hostname.endsWith('.youtu.be')
+  );
+}
+
+export async function getMetadata(url: string): Promise<Metadata | null> {
+  let hostname: string;
+
+  try {
+    hostname = new URL(url).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+
+  if (isYoutubeHostname(hostname)) {
     return getYoutubeMetadata(url);
   }
 
-  // Everything else is treated as an article
   return getArticleMetadata(url);
 }

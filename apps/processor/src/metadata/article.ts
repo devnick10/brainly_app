@@ -12,6 +12,10 @@ export async function getArticleMetadata(
       },
     });
 
+    if (!response.ok) {
+      throw new Error(`Failed to fetch article metadata: ${response.status}`);
+    }
+
     const html = await response.text();
 
     // Parse Open Graph
