@@ -20,7 +20,9 @@ import {
 } from './ui/card';
 import type { Content } from '@/lib/types';
 import { getYoutubeThumbnail } from '@/lib/getYoutubeThumbnail';
+import { getTweetId } from '@/lib/getTweetId';
 import { Badge } from '@/components/ui/badge';
+import { TweetEmbed } from './TweetEmbed';
 
 type ContentCardProps = Content;
 
@@ -40,6 +42,14 @@ export const ContentCard: React.FC<ContentCardProps> = (
     },
   });
 
+  const tweetId = props.type === 'TWITTER' ? getTweetId(props.link) : null;
+  const displayLink =
+    props.type === 'TWITTER'
+      ? tweetId
+        ? `https://x.com/i/status/${tweetId}`
+        : 'https://x.com'
+      : props.link;
+
   const typeIcon = {
     TWITTER: <Twitter className="h-4 w-4 text-sky-500" />,
     YOUTUBE: <Youtube className="h-4 w-4 text-red-500" />,
@@ -58,7 +68,7 @@ export const ContentCard: React.FC<ContentCardProps> = (
             </CardTitle>
           </div>
           <div className="flex items-center gap-1 shrink-0">
-            <a href={props.link} target="_blank" rel="noreferrer">
+            <a href={displayLink} target="_blank" rel="noreferrer">
               <Button
                 variant="ghost"
                 size="icon"
@@ -106,7 +116,9 @@ export const ContentCard: React.FC<ContentCardProps> = (
           </div>
         )}
 
-        {(props.type === 'TWITTER' || props.type === 'ARTICLE') && (
+        {props.type === 'TWITTER' && <TweetEmbed link={props.link} />}
+
+        {props.type === 'ARTICLE' && (
           <div>
             {props.imageUrl ? (
               <div className="relative overflow-hidden rounded-md">
@@ -157,12 +169,12 @@ export const ContentCard: React.FC<ContentCardProps> = (
       <CardFooter className="pt-0 mt-auto">
         <div className="flex w-full items-center justify-between gap-2">
           <a
-            href={props.link}
+            href={displayLink}
             target="_blank"
             rel="noreferrer"
             className="text-xs text-muted-foreground/70 hover:text-primary truncate min-w-0"
           >
-            {props.link}
+            {displayLink}
           </a>
           <Badge
             variant="secondary"
