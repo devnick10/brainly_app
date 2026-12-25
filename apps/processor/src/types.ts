@@ -11,5 +11,6 @@ export type AppContext = {
   Bindings: Bindings;
   Variables: {
     prisma: ExtendedPrismaClient;
+    userId: string;
   };
 };
