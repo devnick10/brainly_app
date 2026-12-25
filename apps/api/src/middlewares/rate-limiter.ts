@@ -12,15 +12,18 @@ const FORWARDED_HEADERS = [
 ] as const;
 
 interface RateLimitPayload {
-  key: (c: Context<AppContext>) => string;
+  key: (c: Context<AppContext>) => string | undefined;
   limit: number;
   window: number;
 }
 
 export const rateLimit = ({ key, limit, window }: RateLimitPayload) =>
   createMiddleware<AppContext>(async (c, next) => {
-    const rateLimitKey = key(c);
+    if (!key(c)) {
+      return c.json({ message: 'Rate limit key is undefined' }, 400);
+    }
 
+    const rateLimitKey = key(c) as string;
     const id = c.env.RATE_LIMITER.idFromName(rateLimitKey);
     const stub = c.env.RATE_LIMITER.get(id);
 
@@ -54,9 +57,7 @@ export function createRateLimit(
   window = RATE_LIMIT_WINDOW,
 ) {
   return rateLimit({
-    key: (c) => {
-      return c.req.header('CF-Connecting-IP') ?? '127.0.0.1';
-    },
+    key: (c) => c.req.header('CF-Connecting-IP'),
     limit,
     window,
   });

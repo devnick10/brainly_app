@@ -1,5 +1,5 @@
 import type { ExtendedPrismaClient } from '@brainly/db';
-import { RateLimiter } from './durable-object/RateLimite';
+import { RateLimiter } from './durable-object/RateLimiter';
 
 export type Bindings = {
   ACCESS_ORIGIN: string;
