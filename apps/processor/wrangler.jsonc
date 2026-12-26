@@ -5,12 +5,6 @@
   "compatibility_date": "2026-07-02",
   "compatibility_flags": ["nodejs_compat"],
   "queues": {
-    "producers": [
-      {
-        "binding": "CONTENT_QUEUE",
-        "queue": "brainly-content-processing",
-      },
-    ],
     "consumers": [
       {
         "queue": "brainly-content-processing",

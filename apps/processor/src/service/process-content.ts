@@ -1,7 +1,7 @@
 import { generateEmbedding } from '@brainly/ai';
 import { ExtendedPrismaClient } from '@brainly/db';
 import { Bindings } from '../types';
-import { getMetadata } from '../metadata';
+import { getContentMetadata, normalizeContentLink } from '../metadata';
 
 export async function processContent(
   contentId: string,
@@ -16,28 +16,22 @@ export async function processContent(
     return;
   }
 
-  const tweetUrl =
-    content.type === 'TWITTER'
-      ? content.link.match(
-          /(?:^|[/.@])(?:x|twitter)\.com\/(?:[^"'<>\s?/#]+\/)*status\/\d+/i,
-        )?.[0]
-      : undefined;
-  const link = tweetUrl
-    ? `https://${tweetUrl.replace(/^[/.@]+/, '')}`
-    : content.link;
-
-  const metadata = await getMetadata(link);
-  const searchableText =
-    metadata?.searchableText ||
-    (content.type === 'TWITTER'
-      ? `${content.title} ${content.description ?? ''}`
-      : null);
+  const link = normalizeContentLink(content);
+  const metadata = await getContentMetadata(content);
+  const fallbackText = [content.title, content.description]
+    .filter(Boolean)
+    .join(' ')
+    .trim();
+  const searchableText = metadata?.searchableText?.trim() || fallbackText;
 
   if (!searchableText) {
-    throw new Error(`Failed to fetch metadata for URL: ${content.link}`);
+    throw new Error(`No searchable text available for content: ${content.id}`);
   }
 
-  const embedding = await generateEmbedding(searchableText, env.AI);
+  const embedding = await generateEmbedding(
+    searchableText.slice(0, 2000),
+    env.AI,
+  );
 
   if (
     !Array.isArray(embedding) ||
@@ -48,7 +42,9 @@ export async function processContent(
 
   const embeddingStr = `[${embedding.join(',')}]`;
   const imageUrl =
-    content.type === 'TWITTER' ? null : (metadata?.imageUrl ?? null);
+    content.type === 'TWITTER' || content.type === 'DOCUMENT'
+      ? null
+      : (metadata?.imageUrl ?? null);
 
   await prisma.$executeRaw`
     UPDATE "Content"

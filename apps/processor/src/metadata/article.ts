@@ -17,7 +17,6 @@ function assertPublicUrl(url: URL) {
 
 async function safeFetch(link: string) {
   let url = new URL(link);
-  const signal = AbortSignal.timeout(8000);
 
   for (let i = 0; i <= 5; i++) {
     assertPublicUrl(url);
@@ -29,7 +28,7 @@ async function safeFetch(link: string) {
         Accept: 'text/html',
       },
       redirect: 'manual',
-      signal,
+      signal: AbortSignal.timeout(8000),
     });
 
     const location = response.headers.get('location');
@@ -51,7 +50,10 @@ export async function getArticleMetadata(
     const { response, url } = await safeFetch(link);
     const type = response.headers.get('content-type') ?? '';
 
-    if (!response.ok || !type.includes('text/html')) {
+    if (
+      !response.ok ||
+      (!type.includes('text/html') && !type.includes('application/xhtml+xml'))
+    ) {
       console.warn('Metadata fetch failed:', response.status, link);
       return null;
     }
@@ -69,16 +71,18 @@ export async function getArticleMetadata(
     const author = meta('author') || meta('article:author');
     const rawImage = meta('og:image') || meta('twitter:image');
     const imageUrl =
-      rawImage && URL.canParse(rawImage, url)
-        ? new URL(rawImage, url).href
+      rawImage && URL.canParse(rawImage, url.href)
+        ? new URL(rawImage, url.href).href
         : undefined;
 
+    const searchableText = [title, description, author, siteName]
+      .filter(Boolean)
+      .join(' ');
+
     return {
-      title,
+      title: title || undefined,
       description,
-      searchableText: [title, description, author, siteName]
-        .filter(Boolean)
-        .join(' '),
+      searchableText,
       imageUrl,
       siteName,
       author,
