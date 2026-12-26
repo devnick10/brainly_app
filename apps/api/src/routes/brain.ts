@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { authMiddleware } from '../middlewares/auth';
 import { zValidator } from '../middlewares/validator';
-import { CreateContentSchema, ShareLinkSchema } from '../schema/brainSchema';
+import { CreateContentSchema } from '../schema/brainSchema';
 import { AppContext } from '../types';
 import { success, error } from '../lib/response';
 import { onError } from '../middlewares/globalError';
@@ -78,6 +78,11 @@ brainRouter.post(
 
       return success(c, { message: 'Content created successfully' });
     } catch (error) {
+      if ((error as { code?: string }).code === 'P2002') {
+        throw new HTTPException(409, {
+          message: 'You already have content with this title',
+        });
+      }
       console.error('Error creating content:', error);
       throw new HTTPException(500, { message: 'Failed to create content' });
     }
@@ -131,28 +136,22 @@ brainRouter.post('/share', authMiddleware, async (c) => {
   }
 });
 
-brainRouter.get(
-  '/:sharelink',
-  zValidator('json', ShareLinkSchema),
-  async (c) => {
-    const isValidId = /^[a-fA-F0-9]{32}$/.test(c.req.valid('json'));
-    if (!isValidId) {
-      return error(c, 'Invalid share link', 400);
-    }
+brainRouter.get('/:sharelink', async (c) => {
+  const hash = c.req.param('sharelink');
+  if (!/^[a-f0-9]{32}$/i.test(hash)) {
+    return error(c, 'Invalid share link', 400);
+  }
 
-    try {
-      const prisma = c.get('prisma');
-      const hash = c.req.param('sharelink');
+  try {
+    const prisma = c.get('prisma');
+    const content = await contentService.getSharedContent(prisma, hash);
 
-      const content = await contentService.getSharedContent(prisma, hash);
-
-      return success(c, { content });
-    } catch (error) {
-      if (error instanceof HTTPException) throw error;
-      console.error(error);
-      throw new HTTPException(500, { message: 'Failed to get brain.' });
-    }
-  },
-);
+    return success(c, { content });
+  } catch (error) {
+    if (error instanceof HTTPException) throw error;
+    console.error(error);
+    throw new HTTPException(500, { message: 'Failed to get brain.' });
+  }
+});
 
 export { brainRouter };

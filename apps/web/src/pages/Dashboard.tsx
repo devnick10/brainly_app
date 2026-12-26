@@ -31,6 +31,11 @@ export default function Dashboard() {
     queryKey: isSearching ? ['search', debouncedSearch] : ['content'],
     queryFn: isSearching ? () => searchContent(debouncedSearch) : getContent,
     placeholderData: (prev) => prev,
+    // Refresh while any item is still being processed
+    refetchInterval: (query) =>
+      query.state.data?.content?.some((item) => item.status === 'PROCESSING')
+        ? 4000
+        : false,
   });
 
   const filteredData = useMemo(() => {

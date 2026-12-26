@@ -3,6 +3,7 @@ import { getCookie, setCookie } from 'hono/cookie';
 import { HTTPException } from 'hono/http-exception';
 import { jwtVerify } from 'jose';
 import { JOSEError, JWTExpired } from 'jose/errors';
+import { refreshCookieOptions } from '../lib/cookie';
 import { success } from '../lib/response';
 import { createSession } from '../lib/session';
 import { authMiddleware } from '../middlewares/auth';
@@ -74,6 +75,7 @@ userRouter.post(
       const { userId, isExisting } = await authService.googleAuth(
         prisma,
         credential,
+        c.env.GOOGLE_CLIENT_ID,
       );
       const { accessToken } = await createSession(c, userId);
 
@@ -84,27 +86,9 @@ userRouter.post(
         token: accessToken,
       });
     } catch (error) {
+      if (error instanceof HTTPException) throw error;
       console.error(error);
       throw new HTTPException(500, { message: 'Google authentication failed' });
-    }
-  },
-);
-
-userRouter.post(
-  '/reset',
-  createRateLimit(3, 60),
-  zValidator('json', signinSchema),
-  async (c) => {
-    try {
-      const { email, password } = c.req.valid('json');
-      const prisma = c.get('prisma');
-
-      await authService.resetPassword(prisma, email, password);
-
-      return success(c, { message: 'Password updated successfully' });
-    } catch (error) {
-      if (error instanceof HTTPException) throw error;
-      throw new HTTPException(500, { message: 'Internal server error' });
     }
   },
 );
@@ -148,7 +132,10 @@ userRouter.post(
 
       await authService.logout(prisma, sessionId);
 
-      setCookie(c, 'refreshToken', '', { maxAge: 0, path: '/' });
+      setCookie(c, 'refreshToken', '', {
+        ...refreshCookieOptions(c.env.NODE_ENV),
+        maxAge: 0,
+      });
 
       return success(c, { message: 'Logged out successfully' });
     } catch (error) {
@@ -173,12 +160,8 @@ userRouter.post('/refresh', async (c) => {
       incomingRefreshToken,
     );
 
-    const isProduction = c.env.NODE_ENV === 'production';
     setCookie(c, 'refreshToken', refreshToken, {
-      httpOnly: true,
-      secure: isProduction,
-      sameSite: isProduction ? 'None' : 'Lax',
-      path: '/',
+      ...refreshCookieOptions(c.env.NODE_ENV),
       maxAge: 60 * 60 * 24 * 10,
     });
 

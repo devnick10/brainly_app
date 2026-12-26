@@ -46,7 +46,12 @@ export function CreateContentModel({ open, onClose }: CreateContentModelProps) {
     },
     onError: (error) => {
       if (error instanceof AxiosError) {
-        toast.error(Object.values(error.response?.data?.cause).join(', '));
+        const { cause, message } = error.response?.data ?? {};
+        toast.error(
+          cause
+            ? Object.values(cause).join(', ')
+            : (message ?? 'Failed to add content'),
+        );
       }
     },
   });

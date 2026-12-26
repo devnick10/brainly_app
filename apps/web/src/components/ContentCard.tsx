@@ -24,7 +24,7 @@ import { getTweetId } from '@/lib/getTweetId';
 import { Badge } from '@/components/ui/badge';
 import { TweetEmbed } from './TweetEmbed';
 
-type ContentCardProps = Content;
+type ContentCardProps = Content & { readOnly?: boolean };
 
 export const ContentCard: React.FC<ContentCardProps> = (
   props: ContentCardProps,
@@ -77,15 +77,17 @@ export const ContentCard: React.FC<ContentCardProps> = (
                 <ExternalLink className="h-4 w-4" />
               </Button>
             </a>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-10 w-10 text-muted-foreground hover:text-destructive"
-              onClick={() => mutate(props.id)}
-              disabled={isPending}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
+            {!props.readOnly && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-10 w-10 text-muted-foreground hover:text-destructive"
+                onClick={() => mutate(props.id)}
+                disabled={isPending}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            )}
           </div>
         </div>
       </CardHeader>
@@ -101,7 +103,7 @@ export const ContentCard: React.FC<ContentCardProps> = (
             >
               <div className="relative overflow-hidden rounded-md">
                 <img
-                  src={getYoutubeThumbnail(props.link) ?? ''}
+                  src={props.imageUrl || getYoutubeThumbnail(props.link) || ''}
                   alt={props.title}
                   className="w-full aspect-video object-cover transition-transform duration-300 group-hover:scale-105"
                   loading="lazy"

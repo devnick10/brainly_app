@@ -47,7 +47,27 @@ export async function signin(
 export async function googleAuth(
   prisma: ExtendedPrismaClient,
   credential: string,
+  clientId: string,
 ): Promise<{ userId: string; isExisting: boolean }> {
+  // Make sure the token was issued to this app
+  const tokenRes = await fetch(
+    `https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(credential)}`,
+  );
+  const tokenInfo = tokenRes.ok
+    ? ((await tokenRes.json()) as {
+        aud?: string;
+        email_verified?: string | boolean;
+      })
+    : null;
+
+  if (
+    !tokenInfo ||
+    tokenInfo.aud !== clientId ||
+    String(tokenInfo.email_verified) !== 'true'
+  ) {
+    throw new HTTPException(401, { message: 'Invalid Google token' });
+  }
+
   const userInfoRes = await fetch(
     'https://www.googleapis.com/oauth2/v3/userinfo',
     {
@@ -96,21 +116,6 @@ export async function googleAuth(
   }
 
   return { userId, isExisting };
-}
-
-export async function resetPassword(
-  prisma: ExtendedPrismaClient,
-  email: string,
-  password: string,
-): Promise<void> {
-  const user = await prisma.user.update({
-    where: { email },
-    data: { password: await hash(password, 10) },
-  });
-
-  if (!user) {
-    throw new HTTPException(404, { message: 'Invalid credentials' });
-  }
 }
 
 export async function logout(
