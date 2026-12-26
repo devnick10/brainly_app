@@ -3,6 +3,7 @@ import { Context } from 'hono';
 import { setCookie } from 'hono/cookie';
 import { HTTPException } from 'hono/http-exception';
 import { AppContext } from '../types';
+import { refreshCookieOptions } from './cookie';
 import { generateTokenPair } from './generate-tokens';
 import { sha256 } from './sha256';
 
@@ -35,13 +36,9 @@ export async function createSession(
     });
 
     // Set Refresh Token in cookie
-    const isProduction = c.env.NODE_ENV === 'production';
     setCookie(c, 'refreshToken', refreshToken, {
-      httpOnly: true,
-      secure: isProduction,
-      sameSite: isProduction ? 'None' : 'Lax',
-      path: '/api/v1/user',
-      maxAge: 60 * 60 * 24 * 10, // 10days
+      ...refreshCookieOptions(c.env.NODE_ENV),
+      maxAge: 60 * 60 * 24 * 10, // 10 days
     });
     return { accessToken };
   } catch (error) {

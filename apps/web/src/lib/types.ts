@@ -19,6 +19,7 @@ export interface AuthLayoutProps {
 }
 
 export interface Content {
+  status?: 'PROCESSING' | 'COMPLETED' | 'FAILED';
   id: string;
   link: string;
   title: string;
